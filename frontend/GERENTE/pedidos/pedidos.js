@@ -8,6 +8,8 @@ const API = `${apiBase}/api/gerente/pedidos`;
 const corpoTabela = document.getElementById('lista-pedidos');
 const totalPedidos = document.getElementById('total-pedidos');
 const mensagem = document.getElementById('mensagem');
+const filtroStatusPedido = document.getElementById('filtro-status-pedido');
+let pedidosCarregados = [];
 const statusPedido = {
     recebido: 'Recebido',
     confirmado: 'Confirmado',
@@ -31,6 +33,13 @@ function formatarMoeda(valor) {
     return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+function obterPedidosVisiveis() {
+    const filtro = filtroStatusPedido.value;
+    return filtro === 'todos'
+        ? pedidosCarregados
+        : pedidosCarregados.filter(pedido => pedido.status_pedido === filtro);
+}
+
 async function requisitar(url, opcoes = {}) {
     const resposta = await fetch(url, {
         credentials: 'include',
@@ -50,9 +59,15 @@ async function requisitar(url, opcoes = {}) {
 }
 
 function desenharPedidos(pedidos) {
-    totalPedidos.textContent = `${pedidos.length} ${pedidos.length === 1 ? 'pedido' : 'pedidos'} (máximo de 300 recentes)`;
+    const filtroAtivo = filtroStatusPedido.value !== 'todos';
+    totalPedidos.textContent = filtroAtivo
+        ? `${pedidos.length} de ${pedidosCarregados.length} pedidos`
+        : `${pedidos.length} ${pedidos.length === 1 ? 'pedido' : 'pedidos'} (máximo de 300 recentes)`;
     if (!pedidos.length) {
-        corpoTabela.innerHTML = '<tr><td class="crud-vazio" colspan="7">Ainda não há pedidos cadastrados.</td></tr>';
+        const mensagemVazia = filtroAtivo
+            ? 'Nenhum pedido encontrado com esse status.'
+            : 'Ainda não há pedidos cadastrados.';
+        corpoTabela.innerHTML = `<tr><td class="crud-vazio" colspan="7">${mensagemVazia}</td></tr>`;
         return;
     }
 
@@ -86,7 +101,8 @@ function desenharPedidos(pedidos) {
 async function carregarPedidos() {
     try {
         const dados = await requisitar(API);
-        desenharPedidos(dados.pedidos || []);
+        pedidosCarregados = dados.pedidos || [];
+        desenharPedidos(obterPedidosVisiveis());
         mensagem.textContent = '';
         mensagem.classList.remove('erro');
     } catch (erro) {
@@ -97,12 +113,17 @@ async function carregarPedidos() {
     }
 }
 
+filtroStatusPedido.addEventListener('change', () => {
+    desenharPedidos(obterPedidosVisiveis());
+});
+
 corpoTabela.addEventListener('change', async evento => {
     const seletor = evento.target.closest('.status-select');
     if (!seletor) return;
     const linha = seletor.closest('[data-pedido]');
     const moldura = seletor.closest('.status-select-wrap');
     const statusAnterior = seletor.dataset.statusAnterior;
+    let statusAtualizado = false;
     seletor.disabled = true;
     try {
         await requisitar(`${API}/${encodeURIComponent(linha.dataset.pedido)}/status`, {
@@ -111,6 +132,11 @@ corpoTabela.addEventListener('change', async evento => {
         });
         seletor.dataset.statusAnterior = seletor.value;
         moldura.dataset.status = seletor.value;
+        const pedidoAtualizado = pedidosCarregados.find(
+            pedido => String(pedido.id) === linha.dataset.pedido
+        );
+        if (pedidoAtualizado) pedidoAtualizado.status_pedido = seletor.value;
+        statusAtualizado = true;
         mensagem.textContent = `Pedido #${linha.dataset.pedido} atualizado.`;
         mensagem.classList.remove('erro');
     } catch (erro) {
@@ -118,7 +144,11 @@ corpoTabela.addEventListener('change', async evento => {
         mensagem.textContent = erro.message;
         mensagem.classList.add('erro');
     } finally {
-        seletor.disabled = false;
+        if (statusAtualizado) {
+            desenharPedidos(obterPedidosVisiveis());
+        } else {
+            seletor.disabled = false;
+        }
     }
 });
 

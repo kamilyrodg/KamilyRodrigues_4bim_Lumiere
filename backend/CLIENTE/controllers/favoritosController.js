@@ -14,10 +14,11 @@ function obterProdutoId(req, res) {
 async function listarFavoritos(req, res) {
     try {
         const resultado = await pool.query(
-            `SELECT p.id, p.nome, p.preco, p.preco_pix, p.imagem
+            `SELECT p.id, p.nome, p.preco, p.preco_pix, p.imagem, p.status_produto
              FROM favoritos f
              JOIN produtos p ON p.id = f.produto_id
              WHERE f.usuario_id = $1
+               AND p.status_produto <> 'desativado'
              ORDER BY p.id`,
             [req.usuarioAutenticado.id]
         );
@@ -46,6 +47,7 @@ async function adicionarFavorito(req, res) {
              SELECT $1, p.id
              FROM produtos p
              WHERE p.id = $2
+               AND p.status_produto <> 'desativado'
              ON CONFLICT (usuario_id, produto_id) DO NOTHING
              RETURNING produto_id`,
             [req.usuarioAutenticado.id, produtoId]
@@ -53,12 +55,15 @@ async function adicionarFavorito(req, res) {
 
         if (resultado.rowCount === 0) {
             const produto = await pool.query(
-                'SELECT 1 FROM produtos WHERE id = $1',
+                `SELECT status_produto FROM produtos WHERE id = $1`,
                 [produtoId]
             );
 
             if (produto.rowCount === 0) {
                 return res.status(404).json({ mensagem: 'Produto não encontrado.' });
+            }
+            if (produto.rows[0].status_produto === 'desativado') {
+                return res.status(409).json({ mensagem: 'Este produto está desativado.' });
             }
         }
 

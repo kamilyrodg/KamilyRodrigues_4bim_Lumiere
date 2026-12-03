@@ -9,6 +9,7 @@ async function listarFilmes(req, res) {
                 p.preco,
                 p.preco_pix,
                 p.imagem,
+                p.status_produto,
                 f.iso,
                 f.quantidade_poses,
                 COALESCE(
@@ -23,6 +24,7 @@ async function listarFilmes(req, res) {
             LEFT JOIN caracteristicas_filme cf
                 ON cf.id = fc.caracteristica_id
             WHERE p.categoria_id = 3
+              AND p.status_produto <> 'desativado'
             GROUP BY p.id, f.iso, f.quantidade_poses
             ORDER BY p.id
         `;

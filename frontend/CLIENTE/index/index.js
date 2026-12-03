@@ -343,11 +343,18 @@ function renderizarFavoritos(favoritos) {
         const preco = document.createElement("p");
         preco.textContent = formatarPreco(obterPreco(item));
 
+        const esgotado = item.status_produto === "esgotado";
+        const statusProduto = document.createElement("span");
+        statusProduto.className = "produto-status-aviso";
+        statusProduto.textContent = "ESGOTADO";
+        statusProduto.hidden = !esgotado;
+
         const adicionar = document.createElement("button");
         adicionar.type = "button";
         adicionar.className = "adicionar-favorito-sacola";
-        adicionar.textContent = "ADICIONAR À SACOLA";
-        adicionar.addEventListener("click", function () {
+        adicionar.textContent = esgotado ? "ESGOTADO" : "ADICIONAR À SACOLA";
+        adicionar.disabled = esgotado;
+        if (!esgotado) adicionar.addEventListener("click", function () {
             adicionar.disabled = true;
             avisoFavoritosSacola.textContent = "";
 
@@ -403,7 +410,7 @@ function renderizarFavoritos(favoritos) {
             }
         });
 
-        informacoes.append(titulo, preco, adicionar, remover);
+        informacoes.append(titulo, preco, statusProduto, adicionar, remover);
         linha.append(imagem, informacoes);
         itensFavoritos.appendChild(linha);
     });

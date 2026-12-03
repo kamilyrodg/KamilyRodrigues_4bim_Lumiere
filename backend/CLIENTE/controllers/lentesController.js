@@ -11,6 +11,7 @@ async function listarLentes(req, res) {
                 p.preco,
                 p.preco_pix,
                 p.imagem,
+                p.status_produto,
                 COALESCE(
                     ARRAY_AGG(DISTINCT cl.nome)
                     FILTER (WHERE cl.nome IS NOT NULL),
@@ -22,6 +23,7 @@ async function listarLentes(req, res) {
             LEFT JOIN caracteristicas_lente cl
                 ON cl.id = lc.caracteristica_id
             WHERE p.categoria_id = 4
+              AND p.status_produto <> 'desativado'
             GROUP BY p.id
             ORDER BY p.id
         `;
@@ -65,6 +67,7 @@ async function buscarLentePorId(req, res) {
                 p.preco,
                 p.preco_pix,
                 p.imagem,
+                p.status_produto,
                 COALESCE(
                     ARRAY_AGG(DISTINCT cl.nome)
                     FILTER (WHERE cl.nome IS NOT NULL),
@@ -77,6 +80,7 @@ async function buscarLentePorId(req, res) {
                 ON cl.id = lc.caracteristica_id
             WHERE p.id = $1
             AND p.categoria_id = 4
+            AND p.status_produto <> 'desativado'
             GROUP BY p.id
         `;
 

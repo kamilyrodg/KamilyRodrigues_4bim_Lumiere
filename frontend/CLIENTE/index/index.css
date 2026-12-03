@@ -1174,6 +1174,22 @@ img {
     font-weight: 700;
 }
 
+.info-item-favorito .produto-status-aviso {
+    display: inline-flex;
+    width: fit-content;
+    margin-top: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #f3e2dc;
+    color: #7b302f;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.info-item-favorito .produto-status-aviso[hidden] {
+    display: none;
+}
+
 .adicionar-favorito-sacola {
     display: block;
     margin-top: 8px;
@@ -1197,7 +1213,7 @@ img {
 
 .adicionar-favorito-sacola:disabled {
     opacity: 0.65;
-    cursor: wait;
+    cursor: not-allowed;
 }
 
 .remover-favorito {

@@ -206,6 +206,12 @@ function exibirLentes() {
             minimumFractionDigits: 2
         })} no Pix`;
 
+        const esgotado = lente.status_produto === 'esgotado';
+        const avisoEsgotado = document.createElement('span');
+        avisoEsgotado.className = 'produto-status-aviso';
+        avisoEsgotado.textContent = 'ESGOTADO';
+        avisoEsgotado.hidden = !esgotado;
+
         const botaoFavorito = document.createElement('button');
         botaoFavorito.type = 'button';
         botaoFavorito.className = 'botao-favorito';
@@ -224,9 +230,12 @@ function exibirLentes() {
         const botaoComprar = document.createElement('button');
         botaoComprar.type = 'button';
         botaoComprar.className = 'botao-comprar';
-        botaoComprar.innerHTML = '<span>ADICIONAR À SACOLA</span><span>↗</span>';
+        botaoComprar.innerHTML = esgotado
+            ? '<span>ESGOTADO</span>'
+            : '<span>ADICIONAR À SACOLA</span><span>↗</span>';
+        botaoComprar.disabled = esgotado;
         botaoComprar.addEventListener('click', () => {
-            adicionarAoCarrinho(lente);
+            if (!esgotado) adicionarAoCarrinho(lente);
         });
 
         informacoes.append(
@@ -234,6 +243,7 @@ function exibirLentes() {
             nome,
             preco,
             precoPix,
+            avisoEsgotado,
             botaoFavorito,
             botaoComprar
         );

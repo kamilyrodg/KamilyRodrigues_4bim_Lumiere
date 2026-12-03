@@ -10,6 +10,18 @@ async function listarKits(req, res) {
                 p.preco,
                 p.preco_pix,
                 p.imagem,
+                CASE
+                    WHEN p.status_produto <> 'ativo' THEN p.status_produto
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM kits_produto rel_status
+                        INNER JOIN produtos componente_status
+                            ON componente_status.id = rel_status.produto_id
+                        WHERE rel_status.kit_id = p.id
+                          AND componente_status.status_produto <> 'ativo'
+                    ) THEN 'esgotado'
+                    ELSE 'ativo'
+                END AS status_produto,
 
                 COALESCE(
                     json_agg(
@@ -32,6 +44,7 @@ async function listarKits(req, res) {
                 ON produto.id = kp.produto_id
 
             WHERE p.categoria_id = 5
+              AND p.status_produto <> 'desativado'
 
             GROUP BY p.id
 
@@ -64,6 +77,18 @@ async function buscarKitPorId(req, res) {
                 p.preco,
                 p.preco_pix,
                 p.imagem,
+                CASE
+                    WHEN p.status_produto <> 'ativo' THEN p.status_produto
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM kits_produto rel_status
+                        INNER JOIN produtos componente_status
+                            ON componente_status.id = rel_status.produto_id
+                        WHERE rel_status.kit_id = p.id
+                          AND componente_status.status_produto <> 'ativo'
+                    ) THEN 'esgotado'
+                    ELSE 'ativo'
+                END AS status_produto,
 
                 COALESCE(
                     json_agg(
@@ -88,6 +113,7 @@ async function buscarKitPorId(req, res) {
 
             WHERE p.id = $1
             AND p.categoria_id = 5
+            AND p.status_produto <> 'desativado'
 
             GROUP BY p.id;
         `;

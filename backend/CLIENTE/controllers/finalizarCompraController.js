@@ -175,10 +175,26 @@ function validarItensPedido(value, permitirVazio) {
 
 async function consultarProdutos(cliente, itens, bloquearAtualizacoes) {
     const resultado = await cliente.query(
-        `SELECT id, nome, preco, imagem
-         FROM produtos
-         WHERE id = ANY($1::INTEGER[])
-         ORDER BY id${bloquearAtualizacoes ? ' FOR SHARE' : ''}`,
+        `SELECT
+            p.id,
+            p.nome,
+            p.preco,
+            p.imagem,
+            CASE
+                WHEN p.status_produto <> 'ativo' THEN p.status_produto
+                WHEN p.categoria_id = 5 AND EXISTS (
+                    SELECT 1
+                    FROM kits_produto rel
+                    INNER JOIN produtos componente
+                        ON componente.id = rel.produto_id
+                    WHERE rel.kit_id = p.id
+                      AND componente.status_produto <> 'ativo'
+                ) THEN 'esgotado'
+                ELSE 'ativo'
+            END AS status_produto
+         FROM produtos p
+         WHERE p.id = ANY($1::INTEGER[])
+         ORDER BY p.id${bloquearAtualizacoes ? ' FOR SHARE' : ''}`,
         [itens.map(item => item.produtoId)]
     );
 
@@ -192,6 +208,20 @@ async function consultarProdutos(cliente, itens, bloquearAtualizacoes) {
     const produtos = new Map(
         resultado.rows.map(produto => [produto.id, produto])
     );
+
+    const indisponiveis = resultado.rows.filter(
+        produto => produto.status_produto !== 'ativo'
+    );
+    if (indisponiveis.length > 0) {
+        const nomes = indisponiveis.map(produto =>
+            `${produto.nome} (${produto.status_produto === 'esgotado' ? 'esgotado' : 'desativado'})`
+        );
+        return {
+            erro: `Não é possível comprar: ${nomes.join(', ')}. Remova ${indisponiveis.length === 1 ? 'este item' : 'esses itens'} da sacola.`,
+            itens: null
+        };
+    }
+
     let totalCentavos = 0;
 
     const itensCalculados = itens.map(item => {
@@ -290,7 +320,7 @@ async function obterCarrinho(req, res) {
             false
         );
         if (resumo.erro) {
-            return res.status(500).json({ erro: resumo.erro });
+            return res.status(409).json({ erro: resumo.erro });
         }
 
         return res.status(200).json({
@@ -406,7 +436,7 @@ async function gerarPixPrevia(req, res) {
         }
 
         const resumo = await carregarCarrinho(pool, req.usuarioAutenticado.id, false);
-        if (resumo.erro) return res.status(500).json({ erro: resumo.erro });
+        if (resumo.erro) return res.status(409).json({ erro: resumo.erro });
         if (resumo.itens.length === 0) {
             return res.status(400).json({ erro: 'A sacola está vazia.' });
         }
@@ -503,7 +533,7 @@ async function criarPedido(req, res) {
         );
         if (resumo.erro) {
             await cliente.query('ROLLBACK');
-            return res.status(500).json({ erro: resumo.erro });
+            return res.status(409).json({ erro: resumo.erro });
         }
         if (resumo.itens.length === 0) {
             await cliente.query('ROLLBACK');

@@ -17,6 +17,7 @@ const ajudaConfirmacao = document.getElementById('ajuda-confirmacao');
 
 const dadosCartao = document.getElementById('dados-cartao');
 const dadosPix = document.getElementById('dados-pix');
+const dadosBoleto = document.getElementById('dados-boleto');
 
 const numeroCartao = document.getElementById('numero-cartao');
 const nomeTitular = document.getElementById('nome-titular');
@@ -41,6 +42,10 @@ const erroValidade = document.getElementById('erro-validade');
 const codigoPix = document.getElementById('codigo-pix');
 const valorPix = document.getElementById('valor-pix');
 const qrcode = document.getElementById('qrcode');
+const linhaBoleto = document.getElementById('linha-boleto');
+const valorBoleto = document.getElementById('valor-boleto');
+const barrasBoleto = document.getElementById('codigo-barras-boleto');
+const copiarBoleto = document.getElementById('copiar-boleto');
 
 let itensCheckout = [];
 let valorTotalPedido = 0;
@@ -521,6 +526,10 @@ function identificarTipoPagamento(nome) {
         return 'pix';
     }
 
+    if (texto.includes('boleto')) {
+        return 'boleto';
+    }
+
     if (texto.includes('credito') || texto.includes('debito')) {
         return 'cartao';
     }
@@ -568,6 +577,7 @@ function atualizarFormaPagamento() {
 
     dadosCartao.hidden = true;
     dadosPix.hidden = true;
+    dadosBoleto.hidden = true;
 
     if (!selecionado) {
         numeroCartao.required = false;
@@ -610,6 +620,10 @@ function atualizarFormaPagamento() {
     } else if (tipo === 'pix') {
         dadosPix.hidden = false;
         prepararPixPedido(selecionado.value, geracaoPix);
+
+    } else if (tipo === 'boleto') {
+        dadosBoleto.hidden = false;
+        renderizarBoletoSimulado('PREVIA', valorTotalPedido, false);
     }
 
     atualizarBotaoCompra();
@@ -757,6 +771,69 @@ document.getElementById('copiar-pix').addEventListener('click', async () => {
 
     } catch (erro) {
         mostrarMensagem('Não foi possível copiar o código PIX.');
+    }
+});
+
+function criarLinhaBoletoSimulado(pedidoId, valor) {
+    const centavos = Math.round(Number(valor) * 100);
+    return `DEMO-LUMIERE-${pedidoId}-${String(centavos).padStart(10, '0')}`;
+}
+
+function desenharBarrasBoletoSimulado(codigo) {
+    const namespaceSvg = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(namespaceSvg, 'svg');
+    svg.setAttribute('viewBox', '0 0 420 88');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Código de barras ilustrativo, sem leitura bancária');
+    svg.setAttribute('focusable', 'false');
+
+    let x = 8;
+    const caracteres = codigo.replace(/[^A-Z0-9]/g, '');
+    for (let indice = 0; indice < caracteres.length && x < 405; indice += 1) {
+        const valorCaractere = caracteres.charCodeAt(indice);
+        for (let bit = 7; bit >= 0 && x < 405; bit -= 1) {
+            const largura = ((valorCaractere >> bit) & 1) ? 3 : 1;
+            if ((indice + bit) % 2 === 0) {
+                const barra = document.createElementNS(namespaceSvg, 'rect');
+                barra.setAttribute('x', String(x));
+                barra.setAttribute('y', '5');
+                barra.setAttribute('width', String(largura));
+                barra.setAttribute('height', '68');
+                barra.setAttribute('fill', '#202020');
+                svg.appendChild(barra);
+            }
+            x += largura + 1;
+        }
+        x += 2;
+    }
+
+    barrasBoleto.replaceChildren(svg);
+}
+
+function renderizarBoletoSimulado(pedidoId, valor, pedidoConfirmado = false) {
+    const valorNumerico = Number(valor);
+    if (!Number.isFinite(valorNumerico) || valorNumerico < 0) {
+        throw new Error('O valor da simulação do boleto é inválido.');
+    }
+
+    const codigo = criarLinhaBoletoSimulado(pedidoId, valorNumerico);
+    valorBoleto.textContent = formatarPreco(valorNumerico);
+    linhaBoleto.textContent = codigo;
+    desenharBarrasBoletoSimulado(codigo);
+    copiarBoleto.disabled = !pedidoConfirmado;
+}
+
+copiarBoleto.addEventListener('click', async () => {
+    if (!linhaBoleto.textContent || copiarBoleto.disabled) return;
+
+    try {
+        await navigator.clipboard.writeText(linhaBoleto.textContent);
+        copiarBoleto.textContent = 'CÓDIGO COPIADO';
+        setTimeout(() => {
+            copiarBoleto.textContent = 'COPIAR CÓDIGO ILUSTRATIVO';
+        }, 2000);
+    } catch (erro) {
+        mostrarMensagem('Não foi possível copiar o código ilustrativo.');
     }
 });
 
@@ -1196,6 +1273,7 @@ formularioFinalizar.addEventListener('submit', async event => {
 
         pedidoConcluido = true;
         const pixSelecionado = tipo === 'pix';
+        const boletoSelecionado = tipo === 'boleto';
 
         let mensagemSucesso = `PEDIDO CONFIRMADO! Pedido #${dados.pedido.id}. `;
 
@@ -1208,6 +1286,13 @@ formularioFinalizar.addEventListener('submit', async event => {
                 `Total: ${formatarPreco(Number(dados.pedido.valor_total))}. ` +
                 `Pagamento: ${dados.formaPagamento}. ` +
                 'O status do pagamento continuará pendente até a confirmação do recebimento.';
+        }
+
+        if (boletoSelecionado) {
+            mensagemSucesso =
+                `PEDIDO CONFIRMADO! Pedido #${dados.pedido.id}. ` +
+                `Total: ${formatarPreco(Number(dados.pedido.valor_total))}. ` +
+                'O boleto exibido é uma simulação e não pode ser pago.';
         }
 
         try {
@@ -1231,10 +1316,25 @@ formularioFinalizar.addEventListener('submit', async event => {
             }
         }
 
+        if (boletoSelecionado) {
+            try {
+                renderizarBoletoSimulado(
+                    dados.pedido.id,
+                    dados.pedido.valor_total,
+                    true
+                );
+            } catch (erroBoleto) {
+                console.error('Pedido registrado sem exibir a simulação do boleto:', erroBoleto);
+                mensagemSucesso +=
+                    ' O pedido foi criado, mas a simulação do boleto não pôde ser exibida.';
+            }
+        }
+
         mostrarMensagem(mensagemSucesso, 'sucesso');
 
         dadosCartao.hidden = true;
         dadosPix.hidden = !pixSelecionado;
+        dadosBoleto.hidden = !boletoSelecionado;
 
     } catch (erro) {
         console.error('Não foi possível confirmar a compra:', erro);

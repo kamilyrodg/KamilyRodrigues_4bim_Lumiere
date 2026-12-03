@@ -242,6 +242,12 @@ function criarCartao(camera) {
         document.createTextNode(formatarPreco(camera.preco_pix))
     );
 
+    const esgotado = camera.status_produto === 'esgotado';
+    const avisoEsgotado = document.createElement('span');
+    avisoEsgotado.className = 'produto-status-aviso';
+    avisoEsgotado.textContent = 'ESGOTADO';
+    avisoEsgotado.hidden = !esgotado;
+
     const botaoFavorito = document.createElement('button');
 
     botaoFavorito.type = 'button';
@@ -269,16 +275,18 @@ function criarCartao(camera) {
 
     const textoBotao = document.createElement('span');
 
-    textoBotao.textContent = 'ADICIONAR À SACOLA';
+    textoBotao.textContent = esgotado ? 'ESGOTADO' : 'ADICIONAR À SACOLA';
 
     const seta = document.createElement('span');
 
     seta.textContent = '↗';
+    seta.hidden = esgotado;
 
     botaoComprar.append(textoBotao, seta);
+    botaoComprar.disabled = esgotado;
 
     botaoComprar.addEventListener('click', () => {
-        adicionarAoCarrinho(camera);
+        if (!esgotado) adicionarAoCarrinho(camera);
     });
 
     informacoes.append(
@@ -286,6 +294,7 @@ function criarCartao(camera) {
         nome,
         precoNormal,
         precoPix,
+        avisoEsgotado,
         botaoFavorito,
         botaoComprar
     );

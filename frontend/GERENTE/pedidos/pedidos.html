@@ -35,6 +35,17 @@
             </section>
             <section class="bloco crud-card">
                 <div class="crud-toolbar"><h2>Pedidos da loja</h2><p id="total-pedidos">Carregando…</p></div>
+                <div class="pedidos-filtro">
+                    <label for="filtro-status-pedido">Filtrar por status do pedido</label>
+                    <select id="filtro-status-pedido">
+                        <option value="todos">Todos os status</option>
+                        <option value="recebido">Recebido</option>
+                        <option value="confirmado">Confirmado</option>
+                        <option value="em_preparacao">Em preparação</option>
+                        <option value="enviado">Enviado</option>
+                        <option value="cancelado">Cancelado</option>
+                    </select>
+                </div>
                 <p class="crud-message" id="mensagem" role="status" aria-live="polite"></p>
                 <div class="tabela-scroll">
                     <table class="tabela crud-tabela tabela-pedidos-gerente">

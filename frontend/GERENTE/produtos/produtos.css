@@ -179,7 +179,7 @@
 }
 
 .product-table {
-    min-width: 760px;
+    min-width: 1000px;
 }
 
 .product-table .product-name {
@@ -208,8 +208,29 @@
 
 .product-table .product-actions {
     display: flex;
-    min-width: 150px;
+    min-width: 250px;
+    flex-wrap: wrap;
     gap: 6px;
+}
+
+.product-status-badge {
+    display: inline-flex;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.product-status-badge.ativo {
+    color: #31533b;
+    background: #e0ebdf;
+}
+
+.product-status-badge.desativado,
+.product-status-badge.esgotado {
+    color: #723b38;
+    background: #f1dfd9;
 }
 
 @media (max-width: 720px) {

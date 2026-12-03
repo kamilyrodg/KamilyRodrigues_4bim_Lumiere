@@ -88,20 +88,29 @@ async function requisitar(url = API, opcoes = {}) {
 function desenharProdutos() {
     totalProdutos.textContent = `${produtos.length} ${produtos.length === 1 ? 'produto' : 'produtos'}`;
     if (!produtos.length) {
-        corpoTabela.innerHTML = '<tr><td class="crud-vazio" colspan="7">Nenhum produto cadastrado.</td></tr>';
+        corpoTabela.innerHTML = '<tr><td class="crud-vazio" colspan="8">Nenhum produto cadastrado.</td></tr>';
         return;
     }
 
     corpoTabela.innerHTML = produtos.map(produto => `
-        <tr>
+        <tr data-produto-id="${escaparHTML(produto.id)}">
             <td>#${escaparHTML(produto.id)}</td>
             <td>${produto.imagem ? `<img class="product-thumb" src="${escaparHTML(urlImagem(produto.imagem))}" alt="" loading="lazy">` : '—'}</td>
             <td><span class="product-name">${escaparHTML(produto.nome)}</span></td>
             <td><span class="product-category">${escaparHTML(nomesCategorias[produto.categoria_id] || produto.categoria)}</span></td>
             <td>${formatarMoeda(produto.preco)}</td>
             <td>${formatarMoeda(produto.preco_pix)}</td>
+            <td><span class="product-status-badge ${escaparHTML(produto.status_produto || 'ativo')}">${escaparHTML({ ativo: 'Ativo', desativado: 'Desativado', esgotado: 'Esgotado' }[produto.status_produto] || 'Ativo')}</span></td>
             <td><div class="product-actions">
                 <button class="crud-button pequeno" type="button" data-editar="${escaparHTML(produto.id)}">Editar</button>
+                ${produto.status_produto === 'desativado'
+                    ? `<button class="crud-button pequeno" type="button" data-status-id="${escaparHTML(produto.id)}" data-status-novo="ativo">Reativar</button>`
+                    : produto.status_produto === 'esgotado'
+                        ? `<button class="crud-button pequeno" type="button" data-status-id="${escaparHTML(produto.id)}" data-status-novo="ativo">Disponibilizar</button>`
+                        : `<button class="crud-button pequeno" type="button" data-status-id="${escaparHTML(produto.id)}" data-status-novo="desativado">Desativar</button>`}
+                ${produto.status_produto === 'esgotado'
+                    ? `<button class="crud-button pequeno" type="button" data-status-id="${escaparHTML(produto.id)}" data-status-novo="desativado">Desativar</button>`
+                    : `<button class="crud-button pequeno" type="button" data-status-id="${escaparHTML(produto.id)}" data-status-novo="esgotado">Marcar esgotado</button>`}
                 <button class="crud-button pequeno perigo" type="button" data-excluir="${escaparHTML(produto.id)}">Excluir</button>
             </div></td>
         </tr>
@@ -116,7 +125,7 @@ async function carregarProdutos() {
         mensagem.classList.remove('erro');
     } catch (erro) {
         totalProdutos.textContent = 'Não foi possível carregar';
-        corpoTabela.innerHTML = '<tr><td class="crud-vazio" colspan="7">Não foi possível carregar os produtos.</td></tr>';
+        corpoTabela.innerHTML = '<tr><td class="crud-vazio" colspan="8">Não foi possível carregar os produtos.</td></tr>';
         mostrarMensagem(erro.message, true);
     }
 }
@@ -279,6 +288,26 @@ corpoTabela.addEventListener('click', async evento => {
     const botao = evento.target.closest('button');
     if (!botao) return;
     if (botao.dataset.editar) return editarProduto(botao.dataset.editar);
+    if (botao.dataset.statusId) {
+        const id = Number(botao.dataset.statusId);
+        const novoStatus = botao.dataset.statusNovo;
+        botao.disabled = true;
+        try {
+            await requisitar(`${API}/${encodeURIComponent(id)}/status`, {
+                method: 'PATCH',
+                body: JSON.stringify({ status_produto: novoStatus })
+            });
+            const produto = produtos.find(item => Number(item.id) === id);
+            if (produto) produto.status_produto = novoStatus;
+            const nomesStatus = { ativo: 'ativo', desativado: 'desativado', esgotado: 'esgotado' };
+            mostrarMensagem(`Produto #${id} marcado como ${nomesStatus[novoStatus]}.`);
+            desenharProdutos();
+        } catch (erro) {
+            botao.disabled = false;
+            mostrarMensagem(erro.message, true);
+        }
+        return;
+    }
     if (!botao.dataset.excluir) return;
 
     const produto = produtos.find(item => item.id === Number(botao.dataset.excluir));

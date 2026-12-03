@@ -654,6 +654,23 @@ img {
     font-weight: 600;
 }
 
+.produto-status-aviso {
+    display: inline-flex;
+    width: fit-content;
+    margin-top: 9px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: #f3e2dc;
+    color: #7b302f;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+}
+
+.produto-status-aviso[hidden] {
+    display: none;
+}
+
 .botao-favorito {
     width: 100%;
     min-height: 38px;
@@ -730,6 +747,14 @@ img {
 .botao-comprar:hover {
     background-color: var(--azul);
     color: var(--creme);
+}
+
+.botao-comprar:disabled,
+.botao-comprar:disabled:hover {
+    border-color: #b8b8b8;
+    background: #eeeeec;
+    color: #777;
+    cursor: not-allowed;
 }
 
 .botao-favorito:focus-visible,

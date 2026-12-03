@@ -10,9 +10,11 @@ async function listarCameras(req, res) {
                 nome,
                 preco,
                 preco_pix,
-                imagem
+                imagem,
+                status_produto
             FROM produtos
             WHERE categoria_id IN (1, 2)
+              AND status_produto <> 'desativado'
         `;
 
         const valores = [];
@@ -72,10 +74,12 @@ async function buscarCameraPorId(req, res) {
                 nome,
                 preco,
                 preco_pix,
-                imagem
+                imagem,
+                status_produto
             FROM produtos
             WHERE id = $1
             AND categoria_id IN (1, 2)
+            AND status_produto <> 'desativado'
         `;
 
         const resultado = await pool.query(

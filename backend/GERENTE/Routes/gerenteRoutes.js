@@ -88,6 +88,7 @@ router.use(verificarGerente);
 router.get('/dashboard', gerenteController.carregarDashboard);
 
 router.get('/produtos', produtosController.listarProdutos);
+router.patch('/produtos/:id/status', produtosController.atualizarStatusProduto);
 router.post('/produtos/imagem', express.raw({
     type: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
     limit: '5mb'

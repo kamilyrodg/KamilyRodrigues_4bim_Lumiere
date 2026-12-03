@@ -46,6 +46,7 @@ async function buscarCategoria(categoria) {
         nome: produto.nome,
         imagem: produto.imagem,
         preco: produto.preco,
+        status_produto: produto.status_produto || 'ativo',
         categoria: categoria.nome,
         destino: categoria.destino,
         textoBusca: [
@@ -102,12 +103,17 @@ function desenharResultados(produtos, termo) {
         preco.className = 'resultado-preco';
         preco.textContent = formatarPreco(produto.preco);
 
+        const avisoEsgotado = document.createElement('span');
+        avisoEsgotado.className = 'produto-status-aviso';
+        avisoEsgotado.textContent = 'ESGOTADO';
+        avisoEsgotado.hidden = produto.status_produto !== 'esgotado';
+
         const verProduto = document.createElement('a');
         verProduto.className = 'resultado-link';
         verProduto.textContent = 'VER NA CATEGORIA';
         verProduto.href = `${produto.destino}?busca=${encodeURIComponent(termo)}`;
 
-        informacoes.append(categoria, nome, preco, verProduto);
+        informacoes.append(categoria, nome, preco, avisoEsgotado, verProduto);
         card.append(areaImagem, informacoes);
         gradeResultados.append(card);
     });

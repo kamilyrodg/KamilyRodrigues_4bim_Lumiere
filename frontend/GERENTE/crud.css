@@ -92,6 +92,30 @@
     font-size: 11px;
 }
 
+.pedidos-filtro {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 6px 14px;
+}
+
+.pedidos-filtro label {
+    color: var(--coffee);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.pedidos-filtro select {
+    width: min(100%, 250px);
+    min-height: 38px;
+    padding: 8px 11px;
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    color: #30251f;
+    background: #fffaf3;
+    font: 500 11px var(--sem-serifa);
+}
+
 .crud-form-panel {
     margin-bottom: 16px;
     padding: 18px;
@@ -430,5 +454,14 @@
     .crud-toolbar {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .pedidos-filtro {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .pedidos-filtro select {
+        width: 100%;
     }
 }

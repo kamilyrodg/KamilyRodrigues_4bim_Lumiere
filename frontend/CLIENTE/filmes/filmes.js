@@ -257,6 +257,12 @@ function criarCartao(filme) {
         document.createTextNode(formatarPreco(filme.preco_pix))
     );
 
+    const esgotado = filme.status_produto === 'esgotado';
+    const avisoEsgotado = document.createElement('span');
+    avisoEsgotado.className = 'produto-status-aviso';
+    avisoEsgotado.textContent = 'ESGOTADO';
+    avisoEsgotado.hidden = !esgotado;
+
     const botaoFavorito = document.createElement('button');
 
     botaoFavorito.type = 'button';
@@ -289,16 +295,18 @@ function criarCartao(filme) {
 
     const textoBotao = document.createElement('span');
 
-    textoBotao.textContent = 'ADICIONAR À SACOLA';
+    textoBotao.textContent = esgotado ? 'ESGOTADO' : 'ADICIONAR À SACOLA';
 
     const seta = document.createElement('span');
 
     seta.textContent = '↗';
+    seta.hidden = esgotado;
 
     botaoComprar.append(textoBotao, seta);
+    botaoComprar.disabled = esgotado;
 
     botaoComprar.addEventListener('click', () => {
-        adicionarAoCarrinho(filme);
+        if (!esgotado) adicionarAoCarrinho(filme);
     });
 
     informacoes.append(
@@ -306,6 +314,7 @@ function criarCartao(filme) {
         nome,
         precoNormal,
         precoPix,
+        avisoEsgotado,
         botaoFavorito,
         botaoComprar
     );

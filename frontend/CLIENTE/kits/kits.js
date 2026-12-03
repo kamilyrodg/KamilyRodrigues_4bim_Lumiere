@@ -151,6 +151,7 @@ async function listarKits() {
                 style: 'currency',
                 currency: 'BRL'
             });
+            const esgotado = kit.status_produto === 'esgotado';
 
             let categoria = 'ANALÓGICO';
             let classe = 'analogico';
@@ -189,6 +190,8 @@ async function listarKits() {
                             produto.nome
                         ).join(' + ')}
                     </p>
+
+                    ${esgotado ? '<span class="produto-status-aviso">ESGOTADO</span>' : ''}
 
                     <div class="precos-kit">
 
@@ -231,9 +234,10 @@ async function listarKits() {
             const botaoComprar = document.createElement('button');
             botaoComprar.type = 'button';
             botaoComprar.className = 'botao-comprar-kit';
-            botaoComprar.textContent = 'ADICIONAR À SACOLA';
+            botaoComprar.textContent = esgotado ? 'ESGOTADO' : 'ADICIONAR À SACOLA';
+            botaoComprar.disabled = esgotado;
             botaoComprar.addEventListener('click', () => {
-                adicionarAoCarrinho(kit, imagem);
+                if (!esgotado) adicionarAoCarrinho(kit, imagem);
             });
 
             card.querySelector('.informacoes-kit').append(

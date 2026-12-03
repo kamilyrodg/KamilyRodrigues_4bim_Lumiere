@@ -170,7 +170,9 @@ CREATE TABLE produtos (
     nome VARCHAR(150) NOT NULL,
     preco NUMERIC(10,2) NOT NULL CHECK (preco >= 0),
 	preco_pix NUMERIC(10,2) NOT NULL CHECK (preco_pix >=0),
-    imagem VARCHAR(255)
+    imagem VARCHAR(255),
+    status_produto VARCHAR(20) NOT NULL DEFAULT 'ativo'
+        CHECK (status_produto IN ('ativo', 'desativado', 'esgotado'))
 );
 
 CREATE TABLE filmes (
@@ -284,6 +286,8 @@ CREATE TABLE itens_pedido (
         (produto_id IS NOT NULL AND servico_id IS NULL)
         OR
         (produto_id IS NULL AND servico_id IS NOT NULL)
+        OR
+        (produto_id IS NULL AND servico_id IS NULL AND nome_item IS NOT NULL)
     )
 );
 
@@ -315,7 +319,7 @@ INSERT INTO formas_pagamento VALUES
 (13, 'Boleto');
 
 
-INSERT INTO produtos VALUES
+INSERT INTO produtos (id, categoria_id, nome, preco, preco_pix, imagem) VALUES
 (1, 1, 'Câmera 35mm - Nikon FM (9/10)', 2190.00, 2058.00, './img/CLIENTE/cameras/Câmera 35mm - Nikon FM (910).webp'),
 (2, 1, 'Câmera 35mm - Canon Prima Quick Super (9/10)', 2549.90, 2529.90, './img/CLIENTE/cameras/Câmera 35mm - Canon Prima Quick Super (910).webp'),
 (3, 1, 'Câmera 35mm - Olympus 35SP', 2190.00, 2058.60, './img/CLIENTE/cameras/Câmera 35mm - Olympus 35SP.webp'),
@@ -332,7 +336,7 @@ INSERT INTO produtos VALUES
 (14, 1, 'Câmera 35mm - Samsung Fini 1050XL (9.5/10)', 1050.76, 1020.67, './img/CLIENTE/cameras/Câmera 35mm - Samsung Fini 1050XL (9.510).webp'),
 (15, 1, 'Câmera 35mm - Mirax Z-60W', 1500.00, 1450.00, './img/CLIENTE/cameras/Câmera 35mm - Mirax Z-60W.webp');
 
-INSERT INTO produtos VALUES
+INSERT INTO produtos (id, categoria_id, nome, preco, preco_pix, imagem) VALUES
 (16, 2, 'Câmera Digital Nikon D7500', 5790.00, 5500.90, './img/CLIENTE/cameras/Câmera Digital Nikon D7500.webp'),
 (17, 2, 'Câmera Digital Fujifilm X-M5', 3800.90, 3790.40, './img/CLIENTE/cameras/Câmera Digital Fujifilm X-M5.webp'),
 (18, 2, 'Câmera Digital Canon EOS Rebel SL3 18-55mm IS STM', 5920.00, 5600.50, './img/CLIENTE/cameras/Câmera Digital Canon EOS Rebel SL3 18-55mm IS STM.webp'),
@@ -349,7 +353,7 @@ INSERT INTO produtos VALUES
 (29, 2, 'Câmera Canon EOS R50V IS STM', 4800.00, 4600.60, './img/CLIENTE/cameras/Câmera Canon EOS R50V IS STM.webp'),
 (30, 2, 'Câmera Digital Sony ZV-E10 Mark II', 6890.90, 6700.80, './img/CLIENTE/cameras/Câmera Digital Sony ZV-E10 Mark II.webp');
 
-INSERT INTO produtos VALUES
+INSERT INTO produtos (id, categoria_id, nome, preco, preco_pix, imagem) VALUES
 (31, 3, 'Filme Kodak gold 200 35mm', 150.00, 150.00, './img/CLIENTE/filmes/Filme Kodak gold 200 35mm.jpg'),
 (32, 3, 'Filme Kodak ColorPlus 200 35mm', 180.00, 180.00, './img/CLIENTE/filmes/Filme Kodak ColorPlus 200 35mm.jpg'),
 (33, 3, 'Filme Kodak UltraMax 400 35mm', 165.00, 165.00, './img/CLIENTE/filmes/Filme Kodak UltraMax 400 35mm.jpg'),
@@ -484,7 +488,7 @@ INSERT INTO filme_caracteristicas VALUES
 (69, 9),
 (70, 9);
 
-INSERT INTO produtos VALUES
+INSERT INTO produtos (id, categoria_id, nome, preco, preco_pix, imagem) VALUES
 
 (71, 4, 'Canon EF 50mm f/1.8 STM', 850.00, 850.00, './img/CLIENTE/lentes/Canon EF 50mm f1.8 STM.jpg'),
 (72, 4, 'Canon EF 24-105mm f/4L IS', 1050.00, 1050.00, './img/CLIENTE/index/lentes.jpg'),
@@ -649,4 +653,45 @@ UPDATE produtos
 SET imagem = REPLACE(imagem, 'img/lentes.jpg', 'img/CLIENTE/index/lentes.jpg')
 WHERE imagem LIKE '%img/lentes.jpg';
 
+-- Kits antigos usavam caminhos de imagem sem arquivos correspondentes.
+-- Usa a imagem do primeiro produto do kit e normaliza os caminhos para /img.
+UPDATE produtos kit
+SET imagem = COALESCE((
+    SELECT CASE
+        WHEN componente.imagem LIKE './%' THEN '/' || SUBSTRING(componente.imagem FROM 3)
+        ELSE componente.imagem
+    END
+    FROM kits_produto rel
+    INNER JOIN produtos componente ON componente.id = rel.produto_id
+    WHERE rel.kit_id = kit.id
+    ORDER BY componente.id
+    LIMIT 1
+), '/img/CLIENTE/index/camera.jpg')
+WHERE kit.categoria_id = 5
+  AND kit.imagem LIKE './img/kits/%';
+
+UPDATE produtos
+SET imagem = '/' || SUBSTRING(imagem FROM 3)
+WHERE imagem LIKE './img/%';
+
 COMMIT;
+
+-- Atualização segura para bancos que já existem: execute este bloco
+-- separadamente no PgAdmin para adicionar o status aos produtos atuais.
+ALTER TABLE produtos
+    ADD COLUMN IF NOT EXISTS status_produto VARCHAR(20) NOT NULL DEFAULT 'ativo';
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'produtos'::regclass
+          AND conname = 'produtos_status_produto_check'
+    ) THEN
+        ALTER TABLE produtos
+            ADD CONSTRAINT produtos_status_produto_check
+            CHECK (status_produto IN ('ativo', 'desativado', 'esgotado'));
+    END IF;
+END;
+$$;

@@ -24,6 +24,7 @@ const CONSULTA_PRODUTOS = `
         p.preco,
         p.preco_pix,
         p.imagem,
+        p.status_produto,
         f.iso,
         f.quantidade_poses,
         COALESCE(fc.caracteristicas, ARRAY[]::VARCHAR[]) AS caracteristicas_filme,
@@ -333,4 +334,43 @@ async function excluirProduto(req, res) {
     }
 }
 
-module.exports = { listarProdutos, buscarProduto, enviarImagem, gravarProduto, excluirProduto };
+async function atualizarStatusProduto(req, res) {
+    const id = Number.parseInt(req.params.id, 10);
+    const status = typeof req.body?.status_produto === 'string'
+        ? req.body.status_produto.trim()
+        : '';
+    const statusPermitidos = new Set(['ativo', 'desativado', 'esgotado']);
+
+    if (!Number.isSafeInteger(id) || id < 1) {
+        return res.status(400).json({ erro: 'ID de produto inválido.' });
+    }
+    if (!statusPermitidos.has(status)) {
+        return res.status(400).json({ erro: 'Selecione um status válido para o produto.' });
+    }
+
+    try {
+        const resultado = await pool.query(
+            `UPDATE produtos
+             SET status_produto = $2
+             WHERE id = $1
+             RETURNING id, status_produto`,
+            [id, status]
+        );
+        if (!resultado.rowCount) {
+            return res.status(404).json({ erro: 'Produto não encontrado.' });
+        }
+        return res.json({ produto: resultado.rows[0] });
+    } catch (erro) {
+        console.error('Erro ao atualizar o status do produto:', erro);
+        return res.status(500).json({ erro: 'Não foi possível atualizar o status do produto.' });
+    }
+}
+
+module.exports = {
+    listarProdutos,
+    buscarProduto,
+    enviarImagem,
+    gravarProduto,
+    excluirProduto,
+    atualizarStatusProduto
+};
